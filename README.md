@@ -2,7 +2,7 @@
 
 System to create interface to scaffolding command line.
 
-How it works? Use a config/config.yaml to define:
+How it works? Use a config/operations.yaml to define:
 
 - The source path to run
 - The command line oeprations

@@ -2,7 +2,10 @@ module github.com/marciojalber/icode
 
 go 1.27.5
 
-require fyne.io/fyne/v2 v2.8.5
+require (
+	fyne.io/fyne/v2 v2.8.5
+	go.yaml.in/yaml/v3 v3.0.6
+)
 
 require (
 	fyne.io/systray v1.12.3-0.20260810170012-af4e8e793ec4 // indirect
