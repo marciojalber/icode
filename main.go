@@ -130,42 +130,70 @@ func (a *App) drawHome() *fyne.Container {
 	)
 }
 
+type InputIdentification struct {
+	IsFlag bool
+	Index  int
+}
+
 // drawOperation draws the page to execute operations
 func (a *App) drawOperation() *fyne.Container {
 	oper := config.Operations[a.pageIdx-1]
 	res := container.NewVBox(widget.NewLabel(oper.Name))
-	entries := make([]*widget.Entry, len(oper.Inputs))
+	entries := make([]*widget.Entry, len(oper.Inputs)/2+1)
+	checks := make([]*widget.Check, len(oper.Inputs)/2+1)
+	inputs := make([]InputIdentification, len(oper.Inputs))
 
 	btnExecute := widget.NewButtonWithIcon(
 		"Execute",
 		theme.ConfirmIcon(),
-		a.executeFunc(entries),
+		a.executeFunc(entries, checks, inputs),
 	)
 	btnExecute.Importance = widget.HighImportance
 
-	for i, input := range oper.Inputs {
-		entry := widget.NewEntry()
-		entry.SetPlaceHolder(input.Label)
-		entries[i] = entry
+	for i, param := range oper.Inputs {
+		if !param.IsFlag {
+			entry := widget.NewEntry()
+			entry.SetPlaceHolder(param.Label)
+			entries[len(entries)-1] = entry
 
-		fixedEntry := container.NewGridWrap(
-			fyne.NewSize(200, entry.MinSize().Height),
-			entry,
-		)
-		res.Objects = append(res.Objects, fixedEntry)
+			fixedEntry := container.NewGridWrap(
+				fyne.NewSize(200, entry.MinSize().Height),
+				entry,
+			)
+			res.Objects = append(res.Objects, fixedEntry)
 
-		if i == 0 {
-			a.autofocus = entry
-		}
+			if i == 0 {
+				a.autofocus = entry
+			}
 
-		if input.Required {
-			entry.OnChanged = func(_ string) {
-				a.validateEntries(entries, btnExecute)
+			if param.Required {
+				entry.OnChanged = func(string) {
+					a.validateEntries(entries, checks, inputs, btnExecute)
+				}
+			}
+		} else {
+			check := widget.NewCheck(param.Label, nil)
+			checks[len(entries)-1] = check
+
+			fixedEntry := container.NewGridWrap(
+				fyne.NewSize(200, check.MinSize().Height),
+				check,
+			)
+			res.Objects = append(res.Objects, fixedEntry)
+
+			if i == 0 {
+				a.autofocus = check
+			}
+
+			if param.Required {
+				check.OnChanged = func(bool) {
+					a.validateEntries(entries, checks, inputs, btnExecute)
+				}
 			}
 		}
 	}
 
-	a.validateEntries(entries, btnExecute)
+	a.validateEntries(entries, checks, inputs, btnExecute)
 
 	res.Objects = append(res.Objects,
 		container.NewHBox(
@@ -181,16 +209,20 @@ func (a *App) drawOperation() *fyne.Container {
 }
 
 // validateEntries validates the required entries
-func (a *App) validateEntries(entries []*widget.Entry, btnExecute *widget.Button) {
+func (a *App) validateEntries(entries []*widget.Entry, checks []*widget.Check, inputs []InputIdentification, btnExecute *widget.Button) {
 	oper := config.Operations[a.pageIdx-1]
 	enabled := true
 
-	for i := range entries {
+	for i, input := range inputs {
 		if !oper.Inputs[i].Required {
 			continue
 		}
 
-		if strings.TrimSpace(entries[i].Text) != "" {
+		if input.IsFlag && checks[input.Index].Checked {
+			continue
+		}
+
+		if !input.IsFlag && strings.TrimSpace(entries[i].Text) != "" {
 			continue
 		}
 
@@ -206,7 +238,7 @@ func (a *App) validateEntries(entries []*widget.Entry, btnExecute *widget.Button
 }
 
 // executeFunc executes the registred operation
-func (a *App) executeFunc(entries []*widget.Entry) func() {
+func (a *App) executeFunc(entries []*widget.Entry, checkboxes []*widget.Check, inputs []InputIdentification) func() {
 	return func() {
 		// Mounts the dialog of executing
 		oper := config.Operations[a.pageIdx-1]
@@ -261,11 +293,15 @@ func (a *App) executeFunc(entries []*widget.Entry) func() {
 				cmdParts := strings.Split(cmdText, " ")
 				cmd := cmdParts[0]
 				cmdParts = cmdParts[1:]
-				for i := range oper.Inputs {
-					val := strings.TrimSpace(entries[i].Text)
-					if val != "" {
-						cmdParts = append(cmdParts, oper.Inputs[i].Param, val)
-						cmdText += " " + oper.Inputs[i].Param + " \"" + val + "\""
+				for i, input := range inputs {
+					if !input.IsFlag {
+						val := strings.TrimSpace(entries[input.Index].Text)
+						if val != "" {
+							cmdParts = append(cmdParts, oper.Inputs[i].Param, val)
+							cmdText += " " + oper.Inputs[i].Param + " \"" + val + "\""
+						}
+					} else {
+						// @todo check
 					}
 				}
 				actionLog.output = append(actionLog.output, helpers.Time()+cmdText)

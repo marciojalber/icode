@@ -1,22 +1,11 @@
 package config
 
-type Operation struct {
-	Name   string
-	Cmd    string
-	Inputs []Arg
-	Flags  []Arg
-}
-
-type Arg struct {
-	Param    string
-	Label    string
-	Required bool
-}
+import "github.com/marciojalber/icode/ds"
 
 var (
 	OperationsDir = "../edu/back"
 	PreOperations = []string{}
-	Operations    = []Operation{
+	Operations    = []ds.Operation{
 		{
 			Name: "Update static pages",
 			Cmd:  "go run cmd/uigen/main.go updateStaticPages",
@@ -24,10 +13,16 @@ var (
 		{
 			Name: "Create new module",
 			Cmd:  "go run cmd/uigen/main.go createModule",
-			Inputs: []Arg{
+			Inputs: []ds.OperationArg{
 				{
 					Param:    "-path",
 					Label:    "Name of the URL/folder",
+					Required: true,
+				},
+				{
+					Param:    "-verbose",
+					IsFlag:   true,
+					Label:    "Flag of test",
 					Required: true,
 				},
 				{
@@ -45,7 +40,7 @@ var (
 		{
 			Name: "Create new page",
 			Cmd:  "go run cmd/uigen/main.go createPage",
-			Inputs: []Arg{
+			Inputs: []ds.OperationArg{
 				{
 					Param:    "-path",
 					Label:    "Name of the URL/file",
