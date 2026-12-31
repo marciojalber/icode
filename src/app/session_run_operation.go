@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
@@ -16,11 +17,12 @@ import (
 )
 
 // drawOperation draws the page to execute operations
-func (a *App) sessionOperation() *fyne.Container {
+func (a *App) sessionRunOperation() *fyne.Container {
+	oper := a.config.Apps[a.AppChosen].Operations[a.pageIdx-10]
+
 	cmdObject := widget.NewLabel("")
 	cmdObject.Wrapping = fyne.TextWrapWord
-	oper := a.config.Operations[a.pageIdx-1]
-	res := container.NewVBox(widget.NewLabel(oper.Name))
+
 	inputList := ds.InputList{
 		Identifiers: make([]ds.InputIdentifier, len(oper.Params)),
 		Entries:     make([]*widget.Entry, 0, len(oper.Params)/2+1),
@@ -34,6 +36,16 @@ func (a *App) sessionOperation() *fyne.Container {
 	)
 	btnExecute.Importance = widget.HighImportance
 
+	appTitle := canvas.NewText(a.config.Apps[a.AppChosen].Name, theme.Color(theme.ColorNameForeground))
+	appTitle.TextSize = 20
+	appTitle.TextStyle = fyne.TextStyle{Bold: true}
+
+	res := container.NewVBox(
+		appTitle,
+		canvas.NewText(oper.Name, theme.Color(theme.ColorNameForeground)),
+		ui.FixedVSpace(3),
+	)
+
 	for i, param := range oper.Params {
 		if !param.IsFlag {
 			entry := widget.NewEntry()
@@ -45,7 +57,7 @@ func (a *App) sessionOperation() *fyne.Container {
 			inputList.Entries = append(inputList.Entries, entry)
 
 			fixedEntry := container.NewGridWrap(
-				fyne.NewSize(200, entry.MinSize().Height),
+				fyne.NewSize(260, entry.MinSize().Height),
 				entry,
 			)
 			res.Objects = append(res.Objects, fixedEntry)
@@ -87,17 +99,22 @@ func (a *App) sessionOperation() *fyne.Container {
 
 	a.validateEntries(inputList, btnExecute, cmdObject)
 
+	dir := a.config.Apps[a.AppChosen].Dir
+	if oper.Dir != "" {
+		dir = oper.Dir
+	}
+
 	res.Objects = append(res.Objects,
 		container.NewHBox(
 			widget.NewButtonWithIcon("Back", theme.NavigateBackIcon(), func() {
-				a.navigateTo(0)
+				a.navigateTo(1)
 			}),
 			layout.NewSpacer(),
 			btnExecute,
 		),
 		ui.FixedVSpace(1),
 		ui.NewPanel("Commands of the action:", container.NewVBox(
-			widget.NewLabel("- cd "+oper.Dir),
+			widget.NewLabel("- cd "+dir),
 			cmdObject,
 		)),
 	)
@@ -107,7 +124,7 @@ func (a *App) sessionOperation() *fyne.Container {
 
 // validateEntries validates the required entries
 func (a *App) validateEntries(inputList ds.InputList, btnExecute *widget.Button, cmdObject *widget.Label) {
-	oper := a.config.Operations[a.pageIdx-1]
+	oper := a.config.Apps[a.AppChosen].Operations[a.pageIdx-10]
 	enabled := true
 
 	for i, input := range inputList.Identifiers {
@@ -142,7 +159,7 @@ func (a *App) validateEntries(inputList ds.InputList, btnExecute *widget.Button,
 func (a *App) executeFunc(inputList ds.InputList) func() {
 	return func() {
 		// Mounts the dialog of executing
-		oper := a.config.Operations[a.pageIdx-1]
+		oper := a.config.Apps[a.AppChosen].Operations[a.pageIdx-10]
 		dlg := dialog.NewCustomWithoutButtons(
 			"Working",
 			widget.NewProgressBarInfinite(),
@@ -158,17 +175,18 @@ func (a *App) executeFunc(inputList ds.InputList) func() {
 			}
 
 			// Define the dir to of entry point
+			dir := a.config.Apps[a.AppChosen].Dir
 			if oper.Dir != "" {
-				actionLog.Output = append(actionLog.Output, helpers.Time()+"cd "+oper.Dir)
+				dir = oper.Dir
 			}
+
+			actionLog.Output = append(actionLog.Output, helpers.Time()+"cd "+dir)
 
 			// Mounts and executes the main command
 			cmdText, cmd, params := a.composeCommand(inputList)
 			actionLog.Output = append(actionLog.Output, helpers.Time()+cmdText)
 			osCmd := exec.Command(cmd, params...)
-			if oper.Dir != "" {
-				osCmd.Dir = oper.Dir
-			}
+			osCmd.Dir = dir
 
 			Output, err := osCmd.CombinedOutput()
 			lines := strings.Split(strings.TrimSpace(string(Output)), "\n")
@@ -181,37 +199,20 @@ func (a *App) executeFunc(inputList ds.InputList) func() {
 			}
 
 			// Adds the action log
-			a.logs = append(a.logs, actionLog)
+			a.logs[a.AppChosen] = append(a.logs[a.AppChosen], actionLog)
 
 			// Finishs the execution
 			fyne.Do(func() {
 				dlg.Dismiss()
-				a.navigateTo(0)
+				a.navigateTo(1)
 			})
 		}()
 	}
 }
 
-// openActionLog opens the dialog to detail actions of some operation
-func (a *App) openActionLog(idx int) func() {
-	return func() {
-		message := widget.NewLabel(strings.Join(a.logs[idx].Output, "\n"))
-		message.Alignment = fyne.TextAlignLeading
-		// message.Wrapping = fyne.TextWrapWord
-
-		dlg := dialog.NewCustom(
-			"Action Output",
-			"Close",
-			message,
-			a.window,
-		)
-
-		dlg.Show()
-	}
-}
-
 func (a *App) composeCommand(inputList ds.InputList) (string, string, []string) {
-	oper := a.config.Operations[a.pageIdx-1]
+	oper := a.config.Apps[a.AppChosen].Operations[a.pageIdx-10]
+
 	cmdText := oper.Cmd[0]
 	cmd := oper.Cmd[0]
 	params := oper.Cmd[1:]

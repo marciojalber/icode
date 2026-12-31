@@ -1,0 +1,72 @@
+apps:
+  - name: "Edu"
+    dir: "../ui.edu.com/back"
+    operations:
+      - name: "Update static pages"
+        cmd: ["go", "run", "cmd/uigen/main.go", "updateStaticPages"]
+
+      - name: "Create new module"
+        cmd: ["go", "run", "cmd/uigen/main.go", "createModule"]
+        params:
+          - param: "-path"
+            label: "Name of the URL/folder"
+            required: true
+
+          - param: "-name"
+            label: "Module name"
+            required: true
+
+          - param: "-layout"
+            label: "Module layout"
+            required: true
+
+      - name: "Create new page"
+        cmd: ["go", "run", "cmd/uigen/main.go", "createPage"]
+        params:
+          - param: "-path"
+            label: "Name of the URL/file"
+            required: true
+
+          - param: "-title"
+            label: "Page title"
+            required: true
+
+          - param: "-icon"
+            label: "Page icon"
+            required: true
+
+  - name: "mt633"
+    dir: "../ui.mt633.com/back"
+    operations:
+      - name: "Update static pages"
+        cmd: ["go", "run", "cmd/uigen/main.go", "updateStaticPages"]
+
+      - name: "Create new module"
+        cmd: ["go", "run", "cmd/uigen/main.go", "createModule"]
+        params:
+          - param: "-path"
+            label: "Name of the URL/folder"
+            required: true
+
+          - param: "-name"
+            label: "Module name"
+            required: true
+
+          - param: "-layout"
+            label: "Module layout"
+            required: true
+
+      - name: "Create new page"
+        cmd: ["go", "run", "cmd/uigen/main.go", "createPage"]
+        params:
+          - param: "-path"
+            label: "Name of the URL/file"
+            required: true
+
+          - param: "-title"
+            label: "Page title"
+            required: true
+
+          - param: "-icon"
+            label: "Page icon"
+            required: true
