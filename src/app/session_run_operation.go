@@ -66,10 +66,8 @@ func (a *App) sessionRunOperation() *fyne.Container {
 				a.autofocus = entry
 			}
 
-			if param.Required {
-				entry.OnChanged = func(string) {
-					a.validateEntries(inputList, btnExecute, cmdObject)
-				}
+			entry.OnChanged = func(string) {
+				a.validateEntries(inputList, btnExecute, cmdObject)
 			}
 		} else {
 			check := widget.NewCheck(param.Label, nil)
@@ -89,10 +87,8 @@ func (a *App) sessionRunOperation() *fyne.Container {
 				a.autofocus = check
 			}
 
-			if param.Required {
-				check.OnChanged = func(bool) {
-					a.validateEntries(inputList, btnExecute, cmdObject)
-				}
+			check.OnChanged = func(bool) {
+				a.validateEntries(inputList, btnExecute, cmdObject)
 			}
 		}
 	}
@@ -129,15 +125,16 @@ func (a *App) validateEntries(inputList ds.InputList, btnExecute *widget.Button,
 
 	for i, input := range inputList.Identifiers {
 		idx := input.Index
+
+		if input.IsFlag {
+			continue
+		}
+
 		if !oper.Params[i].Required {
 			continue
 		}
 
-		if input.IsFlag && inputList.Checks[idx].Checked {
-			continue
-		}
-
-		if !input.IsFlag && strings.TrimSpace(inputList.Entries[idx].Text) != "" {
+		if strings.TrimSpace(inputList.Entries[idx].Text) != "" {
 			continue
 		}
 
